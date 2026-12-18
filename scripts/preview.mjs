@@ -64,9 +64,34 @@ try {
   await page.click('#clock');
   await page.click('#start');
   assert.equal(await page.isVisible('#settings'), false);
+  const checkCentre = async () => {
+    const offsets = await page.locator('#board').evaluate(board => {
+      const rect = board.getBoundingClientRect();
+      return [(rect.left + rect.right - innerWidth) / 2, (rect.top + rect.bottom - innerHeight) / 2];
+    });
+    assert.ok(offsets.every(n => Math.abs(n) < 1), 'Clock offset ' + offsets);
+  };
+  await checkCentre();
   await shot('clock');
+  const seconds = page.locator('#board .tile:last-child .tile-inner');
+  for (let tick = 0; tick < 2; tick++) {
+    await page.waitForSelector('#board .tile:last-child .flipping', { timeout: 1800 });
+    const target = await seconds.locator('.landing span').textContent();
+    assert.notEqual(await seconds.locator('.falling span').textContent(), target);
+    await page.waitForSelector('#board .tile:last-child .flipping', { state: 'detached' });
+    assert.equal(await seconds.locator('.falling span').textContent(), target);
+  }
+  await page.setViewportSize({ width: 820, height: 480 });
+  const start = Date.now();
+  while (Date.now() - start < 3200) {
+    const frame = await page.screenshot({ type: 'jpeg', quality: 72 });
+    const t = Date.now() - start;
+    for (const part of frame.toString('base64').match(/.{1,4096}/g)) console.log('FRAME' + t + ' ' + part);
+    await page.waitForTimeout(20);
+  }
   assert.equal(await page.locator('#board .tile').count(), 8);
   await page.setViewportSize({ width: 320, height: 568 });
+  await checkCentre();
   await shot('clock-small');
   await page.keyboard.press('b');
   await page.route('https://geocoding-api.open-meteo.com/**', route =>

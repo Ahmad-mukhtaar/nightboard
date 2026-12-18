@@ -41,10 +41,11 @@ export class Board {
       this.element.dataset.size = value.length;
       // The centre digits each occupy three rows. Keep the surrounding
       // blank flaps aligned with the two information rows.
+      const span = value.length === 8 ? 20 : value.length === 6 ? 18 : 14;
       for (const side of ['before', 'after']) {
         const panel = document.getElementById(side);
         panel.replaceChildren();
-        paint(panel, Array(3 * Math.ceil((columns - value.length * 3) / 2)).fill(' '));
+        paint(panel, Array(3 * (columns - span) / 2).fill(' '));
       }
     }
     const changes = paint(this.element, Array.from(value));

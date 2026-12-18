@@ -4,7 +4,7 @@ export class ClockBoardController {
     this.settings = settings;
     this.weatherService = weatherService;
     this.now = now;
-    this._tickInterval = null;
+    this._tickTimeout = null;
     this._weatherInterval = null;
     this._request = null;
     this._weather = null;
@@ -14,14 +14,17 @@ export class ClockBoardController {
 
   start() {
     this.stop();
-    this.updateBoard();
+    this.syncTime();
     this.refreshWeather(true);
-    this._tickInterval = window.setInterval(() => {
-      this.updateBoard();
-    }, 1000);
     this._weatherInterval = window.setInterval(() => {
       this.refreshWeather(false);
     }, 15 * 60 * 1000);
+  }
+
+  syncTime() {
+    clearTimeout(this._tickTimeout);
+    this.updateBoard();
+    this._tickTimeout = window.setTimeout(() => this.syncTime(), 1000 - this.now().getMilliseconds());
   }
 
   startPrelaunch() {
@@ -31,9 +34,9 @@ export class ClockBoardController {
   stop() {
     this._request = null;
     this._loadingWeather = false;
-    if (this._tickInterval) {
-      clearInterval(this._tickInterval);
-      this._tickInterval = null;
+    if (this._tickTimeout) {
+      clearTimeout(this._tickTimeout);
+      this._tickTimeout = null;
     }
 
     if (this._weatherInterval) {
