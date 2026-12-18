@@ -78,3 +78,15 @@ test('buildFlapTimings follows the tile stagger cadence', () => {
   assert.deepEqual(buildFlapTimings(4, 14, 6), [0, 14, 28, 42]);
   assert.deepEqual(buildFlapTimings(10, 14, 3), [0, 14, 28]);
 });
+
+test('reverting a flip while it is moving cancels the stale character', async () => {
+  global.document = { createElement: () => new FakeElement() };
+  const tile = new Tile(0, 0);
+  tile.setChar('1');
+  tile.scrambleTo('2', 0);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  tile.scrambleTo('1', 0);
+  await new Promise(resolve => setTimeout(resolve, 250));
+  assert.equal(tile.frontSpan.textContent, '1');
+  assert.equal(tile.isAnimating, false);
+});

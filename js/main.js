@@ -1,273 +1,255 @@
 import { Board } from './Board.js';
 import { SoundEngine } from './SoundEngine.js';
-import { KeyboardController } from './KeyboardController.js';
-import { loadStoredSettings, normalizeSettings, saveStoredSettings } from './storage.js';
+import { bindShortcuts } from './KeyboardController.js';
+import { loadStoredSettings, saveStoredSettings } from './storage.js';
 import { PomodoroController } from './PomodoroController.js';
 import { ClockBoardController } from './ClockBoardController.js';
 import { WeatherService } from './weatherService.js';
+import { formatCountdown } from './sessionState.js';
+import { loadActivity, recordFocus, summary } from './activity.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-  const boardContainer = document.getElementById('board-container');
-  const hudTimeLabel = document.getElementById('hud-time-label');
-  const hudTime = document.getElementById('hud-time');
-  const hudGoalLabel = document.getElementById('hud-goal-label');
-  const hudGoal = document.getElementById('hud-goal');
-  const hudModeLabel = document.getElementById('hud-mode-label');
-  const hudMode = document.getElementById('hud-mode');
-  const hudTodayLabel = document.getElementById('hud-today-label');
-  const hudToday = document.getElementById('hud-today');
-  const form = document.getElementById('session-form');
-  const modeInput = document.getElementById('board-mode');
-  const focusMinutesInput = document.getElementById('focus-minutes');
-  const focusMinutesCustomInput = document.getElementById('focus-minutes-custom');
-  const shortBreakInput = document.getElementById('short-break-minutes');
-  const shortBreakCustomInput = document.getElementById('short-break-minutes-custom');
-  const longBreakInput = document.getElementById('long-break-minutes');
-  const longBreakCustomInput = document.getElementById('long-break-minutes-custom');
-  const goalInput = document.getElementById('goal-input');
-  const cityInput = document.getElementById('city-input');
-  const soundEnabledInput = document.getElementById('sound-enabled');
-  const pomodoroFields = Array.from(document.querySelectorAll('.pomodoro-field'));
-  const clockFields = Array.from(document.querySelectorAll('.clock-field'));
-  const soundEngine = new SoundEngine();
-  const board = new Board(boardContainer, soundEngine);
-  const weatherService = new WeatherService();
-  const settings = loadStoredSettings();
-  let activeController = null;
-  const keyboardController = new KeyboardController(null, soundEngine);
-  const hud = {
-    time: hudTime,
-    goal: hudGoal,
-    mode: hudMode,
-    today: hudToday,
-    labels: {
-      time: hudTimeLabel,
-      goal: hudGoalLabel,
-      mode: hudModeLabel,
-      today: hudTodayLabel
-    }
-  };
-  soundEngine.setMuted(!settings.soundEnabled);
+const el = id => document.getElementById(id);
+const settings = loadStoredSettings();
+const activity = loadActivity();
+const sound = new SoundEngine();
+const board = new Board(el('board'), sound);
+const timers = ['focus', 'shortBreak', 'longBreak'];
+let active = null;
+const isClock = () => settings.mode === 'clock';
+const gate = i => 'A' + String(i + 1).padStart(2, '0');
+const selected = () => activity.tasks.findIndex(t => !t.done && t.name === settings.goal);
 
-  const timerControls = [
-    {
-      select: focusMinutesInput,
-      customInput: focusMinutesCustomInput,
-      presets: [25, 30, 45, 60]
-    },
-    {
-      select: shortBreakInput,
-      customInput: shortBreakCustomInput,
-      presets: [5, 10, 15]
-    },
-    {
-      select: longBreakInput,
-      customInput: longBreakCustomInput,
-      presets: [15, 20, 30]
-    }
-  ];
-
-  const createController = (nextSettings) => (
-    nextSettings.mode === 'clock'
-      ? new ClockBoardController({ board, settings: nextSettings, weatherService })
-      : new PomodoroController({
-        board,
-        soundEngine,
-        settings: nextSettings,
-        onCycleComplete: () => {
-          returnToSetup();
-        }
-      })
-  );
-
-  const activateController = (nextSettings) => {
-    activeController?.stop?.();
-    activeController = createController(nextSettings);
-    keyboardController.setController(activeController);
-    activeController.attachHud(hud);
-    activeController.updateBoard();
-  };
-
-  const returnToSetup = async () => {
-    activeController?.stop?.();
-    document.body.classList.remove('board-active');
-    updateModeForm();
-
-    if (document.fullscreenElement) {
-      try {
-        await document.exitFullscreen();
-      } catch {
-        // Ignore exit failures.
-      }
-    }
-  };
-
-  keyboardController.setCallbacks({
-    onBack: () => {
-      returnToSetup();
-    }
-  });
-
-  const syncTimerControl = ({ select, customInput, presets }, value) => {
-    const numericValue = Number(value);
-    const usesPreset = presets.includes(numericValue);
-
-    if (usesPreset) {
-      select.value = String(numericValue);
-      customInput.value = '';
-      customInput.hidden = true;
-      customInput.disabled = true;
-      customInput.required = false;
-      return;
-    }
-
-    select.value = 'custom';
-    customInput.hidden = false;
-    customInput.disabled = false;
-    customInput.required = true;
-    customInput.value = Number.isFinite(numericValue) && numericValue > 0
-      ? String(numericValue)
-      : '';
-  };
-
-  const readTimerValue = ({ select, customInput }) => (
-    select.value === 'custom' ? customInput.value : select.value
-  );
-
-  const updateModeForm = () => {
-    const mode = modeInput.value;
-    document.body.classList.toggle('clock-mode', mode === 'clock');
-
-    pomodoroFields.forEach((field) => {
-      field.hidden = mode !== 'pomodoro';
-      field.querySelectorAll('input, select').forEach((control) => {
-        control.disabled = mode !== 'pomodoro';
-      });
-    });
-
-    clockFields.forEach((field) => {
-      field.hidden = mode !== 'clock';
-      field.querySelectorAll('input, select').forEach((control) => {
-        control.disabled = mode !== 'clock';
-      });
-    });
-
-    cityInput.required = mode === 'clock';
-
-    if (mode === 'pomodoro') {
-      timerControls.forEach((control) => {
-        const value = readTimerValue(control);
-        syncTimerControl(control, value);
-      });
-    }
-  };
-
-  timerControls.forEach((control) => {
-    control.select.addEventListener('change', () => {
-      syncTimerControl(control, readTimerValue(control));
-      saveStoredSettings(collectSettings());
-    });
-
-    control.customInput.addEventListener('input', () => {
-      saveStoredSettings(collectSettings());
-    });
-
-    control.customInput.addEventListener('change', () => {
-      saveStoredSettings(collectSettings());
-    });
-  });
-
-  modeInput.value = settings.mode;
-  syncTimerControl(timerControls[0], settings.focusMinutes);
-  syncTimerControl(timerControls[1], settings.shortBreakMinutes);
-  syncTimerControl(timerControls[2], settings.longBreakMinutes);
-  goalInput.value = settings.goal;
-  cityInput.value = settings.city;
-  soundEnabledInput.checked = settings.soundEnabled;
-  updateModeForm();
-
-  let audioInitialized = false;
-  const initAudio = async () => {
-    if (audioInitialized) return;
-    audioInitialized = true;
-    await soundEngine.init();
-    soundEngine.resume();
-    document.removeEventListener('click', initAudio);
-    document.removeEventListener('keydown', initAudio);
-  };
-  document.addEventListener('click', initAudio);
-  document.addEventListener('keydown', initAudio);
-
-  activateController(settings);
-
-  // Volume toggle button in header
-  const volumeBtn = document.getElementById('volume-btn');
-  if (volumeBtn) {
-    volumeBtn.classList.toggle('muted', soundEngine.muted);
-    volumeBtn.addEventListener('click', () => {
-      initAudio();
-      const muted = soundEngine.toggleMute();
-      soundEnabledInput.checked = !muted;
-      volumeBtn.classList.toggle('muted', muted);
-      saveStoredSettings({
-        ...collectSettings(),
-        soundEnabled: !muted
-      });
-    });
+function save() {
+  saveStoredSettings(settings);
+  try {
+    localStorage.setItem('nightboard.activity', JSON.stringify(activity));
+  } catch {
+    el('notice').textContent = 'Storage unavailable · changes may be lost';
   }
+}
 
-  const collectSettings = () => normalizeSettings({
-    mode: modeInput.value,
-    focusMinutes: readTimerValue(timerControls[0]),
-    shortBreakMinutes: readTimerValue(timerControls[1]),
-    longBreakMinutes: readTimerValue(timerControls[2]),
-    goal: goalInput.value,
-    city: cityInput.value,
-    soundEnabled: soundEnabledInput.checked
-  });
+function updateStats() {
+  const { minutes, count, streak } = summary(activity.days);
+  el('stats').textContent = 'Today · ' + minutes + ' min · ' + count +
+    (count === 1 ? ' session' : ' sessions') + ' · ' + streak + ' day streak';
+}
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const nextSettings = collectSettings();
-    saveStoredSettings(nextSettings);
-    activateController(nextSettings);
-    activeController.applySettings(nextSettings);
-    soundEngine.setMuted(!nextSettings.soundEnabled);
-
-    document.body.classList.add('board-active');
-    if (nextSettings.mode === 'clock') {
-      activeController.start();
-    } else {
-      activeController.startPrelaunch();
+function renderTasks() {
+  const index = selected();
+  el('queue').replaceChildren();
+  activity.tasks.forEach((task, i) => {
+    const row = document.createElement('li');
+    const done = document.createElement('input');
+    done.type = 'checkbox';
+    done.checked = task.done;
+    done.setAttribute('aria-label', 'Complete ' + task.name);
+    done.onchange = () => {
+      task.done = done.checked;
+      if (i === index || index < 0) settings.goal = activity.tasks.find(t => !t.done)?.name || '';
+      renderSetup();
+    };
+    const choose = document.createElement('button');
+    choose.type = 'button';
+    choose.disabled = task.done;
+    choose.setAttribute('aria-pressed', i === index);
+    for (const label of [gate(i), task.name, task.done ? 'Done' : i === index ? 'Boarding' : 'Queued']) {
+      const part = document.createElement('span');
+      part.textContent = label;
+      choose.append(part);
     }
-    initAudio();
-
-    try {
-      await document.documentElement.requestFullscreen();
-    } catch {
-      // Ignore fullscreen failures and let the keyboard shortcut handle it.
-    }
+    choose.onclick = () => {
+      settings.goal = task.name;
+      renderSetup();
+      el('start').focus();
+    };
+    const remove = document.createElement('button');
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Remove ' + task.name);
+    remove.onclick = () => {
+      activity.tasks.splice(i, 1);
+      if (i === index) settings.goal = activity.tasks.find(t => !t.done)?.name || '';
+      renderSetup();
+    };
+    row.append(done, choose, remove);
+    el('queue').append(row);
   });
+  const full = activity.tasks.length >= 8;
+  el('task').placeholder = full ? 'Remove a task to add another' : 'Add a task to the board';
+  for (const field of el('add').elements) field.disabled = full;
+  updateStats();
+}
 
-  soundEnabledInput.addEventListener('change', () => {
-    const nextSettings = collectSettings();
-    soundEngine.setMuted(!nextSettings.soundEnabled);
-    if (volumeBtn) {
-      volumeBtn.classList.toggle('muted', !nextSettings.soundEnabled);
-    }
-    saveStoredSettings(nextSettings);
-  });
+el('add').onsubmit = event => {
+  event.preventDefault();
+  const name = el('task').value.trim();
+  if (!name || activity.tasks.length >= 8) return;
+  const existing = activity.tasks.find(t => t.name === name);
+  if (existing) existing.done = false;
+  else activity.tasks.push({ name, done: false });
+  if (selected() < 0) settings.goal = name;
+  el('task').value = '';
+  renderSetup();
+};
 
-  modeInput.addEventListener('change', () => {
-    updateModeForm();
-    saveStoredSettings(collectSettings());
-  });
+function preview() {
+  if (active) return;
+  const now = new Date();
+  const clock = isClock();
+  const time = now.toTimeString().slice(0, 8);
+  board.show(clock ? time : formatCountdown(settings.focusMinutes * 60));
+  el('gate').textContent = clock ? 'C01' : gate(Math.max(0, selected()));
+  el('headline').textContent = clock ? 'Local time' : settings.goal || 'Focus session';
+  el('status').textContent = clock ? 'Device time' : 'Ready';
+  el('left').textContent = clock ? now.toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Round 1 / 4';
+  el('right').textContent = clock ? settings.city || 'Local clock' : time.slice(0, 5) + ' local';
+}
 
-  [goalInput, cityInput].forEach((input) => {
-    input.addEventListener('change', () => {
-      saveStoredSettings(collectSettings());
+function renderSetup() {
+  const clock = isClock();
+  el('clock').setAttribute('aria-pressed', clock);
+  el('pomodoro').setAttribute('aria-pressed', !clock);
+  el('location').hidden = el('privacy').hidden = !clock;
+  el('city').disabled = !clock;
+  el('tasks').hidden = el('timers').hidden = clock;
+  el('start').textContent = clock ? 'Open clock' : 'Start focus';
+  el('destination').textContent = clock ? 'Station' : 'Destination';
+  el('pause').hidden = clock;
+  el('reset').textContent = clock ? 'Refresh' : 'Reset';
+  for (const id of timers) {
+    const select = el(id);
+    const input = select.nextElementSibling;
+    select.disabled = clock;
+    input.hidden = select.value !== 'custom';
+    input.disabled = clock || input.hidden;
+  }
+  renderTasks();
+  preview();
+  save();
+}
+
+for (const id of timers) {
+  const select = el(id);
+  const input = select.nextElementSibling;
+  const key = id + 'Minutes';
+  select.value = settings[key];
+  if (!select.value) select.value = 'custom';
+  input.value = settings[key];
+  select.onchange = () => {
+    if (select.value !== 'custom') input.value = select.value;
+    if (input.validity.valid && input.value) settings[key] = Number(input.value);
+    renderSetup();
+    if (!input.hidden) input.select();
+  };
+  input.oninput = () => {
+    if (!input.validity.valid) return;
+    settings[key] = input.valueAsNumber;
+    preview();
+    save();
+  };
+}
+
+for (const mode of ['pomodoro', 'clock']) {
+  el(mode).onclick = () => {
+    settings.mode = mode;
+    renderSetup();
+  };
+}
+el('city').value = settings.city;
+el('city').oninput = () => {
+  settings.city = el('city').value.trim();
+  preview();
+  save();
+};
+el('theme').value = activity.theme;
+el('theme').onchange = () => {
+  document.body.dataset.theme = activity.theme = el('theme').value || 'amber';
+  save();
+};
+el('theme').onchange();
+
+function setSound(enabled) {
+  settings.soundEnabled = enabled;
+  sound.setMuted(!enabled);
+  el('sound').textContent = enabled ? 'Sound on' : 'Sound off';
+  el('sound').setAttribute('aria-pressed', enabled);
+}
+setSound(settings.soundEnabled);
+el('sound').onclick = () => {
+  setSound(!settings.soundEnabled);
+  save();
+};
+
+function back() {
+  active?.stop();
+  active = null;
+  document.body.classList.remove('board-active');
+  el('controls').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  document.title = 'Nightboard';
+  renderSetup();
+  el('start').focus();
+}
+
+function displayRows(data) {
+  board.show(data.value, true);
+  el('status').textContent = data.status;
+  document.title = data.value + ' · Nightboard';
+  if (isClock()) {
+    el('headline').textContent = data.city;
+    el('left').textContent = data.date;
+    el('right').textContent = data.weather;
+  } else {
+    el('left').textContent = data.completed + ' / 4 completed';
+    el('right').textContent = data.prestart ? 'Get ready' : settings.goal || 'Focus session';
+    el('pause').disabled = data.prestart;
+    el('pause').textContent = data.paused ? 'Resume' : 'Pause';
+  }
+}
+
+el('settings').onsubmit = event => {
+  event.preventDefault();
+  if (active) return;
+  sound.init().then(() => sound.resume()).catch(() => setSound(false));
+  el('controls').hidden = false;
+  document.body.classList.add('board-active');
+  const options = { board: { displayRows }, settings };
+  active = isClock()
+    ? new ClockBoardController({ ...options, weatherService: new WeatherService() })
+    : new PomodoroController({
+      ...options, soundEngine: sound, onCycleComplete: back,
+      onFocus(minutes, date) {
+        recordFocus(activity.days, minutes, date);
+        save();
+      }
     });
-  });
-
-  activeController.updateBoard();
+  active.startPrelaunch();
+  el('start').blur();
+  if (document.fullscreenEnabled && !document.fullscreenElement) el('full').click();
+};
+el('back').onclick = back;
+el('pause').onclick = () => active?.pauseToggle();
+el('reset').onclick = () => active?.reset();
+el('full').hidden = !document.fullscreenEnabled;
+el('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    el('full').textContent = 'Retry fullscreen';
+  }
+};
+document.onfullscreenchange = () => {
+  el('full').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+};
+bindShortcuts({ b: el('back'), f: el('full'), m: el('sound'), r: el('reset'), ' ': el('pause') });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) active?.syncTime?.();
 });
+if (settings.goal && !activity.tasks.length) activity.tasks.push({ name: settings.goal, done: false });
+renderSetup();
+setInterval(() => {
+  if (!active) {
+    preview();
+    updateStats();
+  }
+}, 1000);

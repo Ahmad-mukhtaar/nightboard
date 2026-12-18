@@ -31,17 +31,20 @@ export class Tile {
   }
 
   setChar(char) {
+    clearTimeout(this._scrambleTimer);
+    this.innerEl.classList.remove('flipping');
+    this.isAnimating = false;
     this.currentChar = char;
     this.frontSpan.textContent = char === ' ' ? '' : char;
     this.backSpan.textContent = '';
   }
 
   scrambleTo(targetChar, delay) {
+    this.setChar(this.currentChar);
     if (targetChar === this.currentChar) return;
-
-    if (this._scrambleTimer) {
-      clearTimeout(this._scrambleTimer);
-      this._scrambleTimer = null;
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      this.setChar(targetChar);
+      return;
     }
     this.isAnimating = true;
 
@@ -51,13 +54,7 @@ export class Tile {
       this.innerEl.style.setProperty('--flip-duration', `${FLIP_DURATION}ms`);
       this.innerEl.classList.add('flipping');
 
-      setTimeout(() => {
-        this.frontSpan.textContent = targetChar === ' ' ? '' : targetChar;
-        this.backSpan.textContent = '';
-        this.innerEl.classList.remove('flipping');
-        this.currentChar = targetChar;
-        this.isAnimating = false;
-      }, FLIP_DURATION);
+      this._scrambleTimer = setTimeout(() => this.setChar(targetChar), FLIP_DURATION);
     }, delay);
   }
 }

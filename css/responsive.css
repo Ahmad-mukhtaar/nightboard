@@ -1,178 +1,55 @@
-@media (max-width: 1200px) {
-  .page-frame {
-    padding: 18px;
-  }
-
-  .board-hud {
-    width: min(94vw, 1500px);
-  }
-
-  .board {
-    --tile-size: clamp(33px, 2.95vw, 40px);
-    width: min(94vw, 1500px);
-    min-height: min(60vh, 660px);
-    padding: 32px 34px 50px;
-  }
-}
-
-@media (max-width: 900px) {
-  .session-form {
-    grid-template-columns: 1fr;
-  }
-
-  .sound-field,
-  .start-button {
-    grid-column: auto;
-  }
-
-  .setup-panel {
-    padding: 34px 20px 28px;
-  }
-
-  .board {
-    --tile-size: clamp(24px, 3.25vw, 32px);
-    --tile-gap: 3px;
-    width: min(94vw, 1040px);
-    min-height: min(50vh, 500px);
-    padding: 22px 16px 36px;
-    border-radius: 24px;
-  }
-
-  .board-hud {
-    width: min(94vw, 1040px);
-  }
-
-  .hud-value {
-    font-size: 16px;
-  }
-
-  .accent-segment {
-    width: 14px;
-    height: 14px;
-  }
-
-  .accent-bar-left {
-    left: 14px;
-  }
-
-  .accent-bar-right {
-    right: 14px;
-  }
-}
-
-@media (max-width: 600px) {
-  .page-frame {
-    padding: 10px;
-  }
-
-  .header {
-    margin-bottom: 14px;
-  }
-
-  .setup-panel h1 {
-    font-size: 30px;
-  }
-
-  .setup-subtitle {
-    font-size: 14px;
-  }
-
-  .board {
-    --tile-size: clamp(13px, 3.35vw, 20px);
-    --tile-gap: 2px;
-    width: min(96vw, 640px);
-    min-height: min(36vh, 280px);
-    padding: 18px 12px 30px;
-  }
-
-  .board-shell {
-    gap: 10px;
-  }
-
-  .board-hud {
-    width: min(96vw, 640px);
-  }
-
-  .hud-row {
-    gap: 12px;
-  }
-
-  .hud-value {
-    font-size: 14px;
-  }
-
-  .accent-bar,
-  .keyboard-hint,
-  .shortcuts-overlay {
-    display: none !important;
-  }
-}
-
 :fullscreen,
 :fullscreen body,
 :fullscreen .page-frame {
-  background: #0d0d0d;
   height: 100%;
   overflow: hidden;
 }
-
-:fullscreen .page-frame {
-  max-width: none;
-  min-height: 100%;
-  padding: 0;
-}
-
-:fullscreen .header,
-:fullscreen .setup-panel {
-  display: none !important;
-}
-
 :fullscreen .board-shell {
-  display: flex !important;
   height: 100%;
   min-height: 0;
-  flex: 1;
-  overflow: hidden;
-  padding: 0;
 }
-
 :fullscreen .board-section {
   height: 100%;
   min-height: 0;
-  flex: 1;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
-
-:fullscreen .board {
-  --tile-size: clamp(41px, 2.7vw, 50px);
-  width: min(92vw, 1760px);
-  min-height: min(70vh, 800px);
-  border-radius: 38px;
-  box-shadow:
-    0 40px 140px rgba(0, 0, 0, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+@media (max-width: 640px) {
+  header { gap: 6px; padding: 10px 0; }
+  h1 { font-size: 18px; gap: 4px; }
+  svg { width: 23px; }
+  button, select, input { padding: 0 8px; font-size: 16px; }
+  header button, header select, #controls button { font-size: 13px; padding: 0 6px; }
+  main { padding: 12px 0; }
+  #settings, .line { flex-direction: column; align-items: stretch; gap: 8px; }
+  #timers, #location { width: 100%; gap: 6px; }
+  #start { margin: 4px 0 0; }
+  #stats, footer, .ticker { font-size: 12px; }
+  .strip { font-size: 11px; letter-spacing: .02em; }
+  strong { font-size: 14px; }
+  li { gap: 0; }
+  li button:first-of-type { grid-template-columns: 2.1em 1fr auto; }
+  li span { font-size: 12px; }
+  #controls { gap: 6px; }
+  #controls button { min-width: 0; flex: 1; }
+  footer span:last-child { font-size: 0; }
+  footer a { font-size: 13px; }
 }
-
-:fullscreen .board-hud {
-  width: min(92vw, 1760px);
+@media (max-height: 620px) {
+  .board-active header { padding: 0; }
+  .board-active main { padding: 4px 0; }
+  .board-active #controls { padding-top: 4px; }
+  .board-active .strip, .board-active .ticker { padding: 4px 0; }
+  .board-active strong { font-size: 16px; }
+  .board-active #board { padding: 5px 0; }
+  .board-active #board[data-size] { --digit: min(11vw, max(24px, 65dvh - 134px)); }
 }
-
-:fullscreen body.clock-mode .board-shell {
-  gap: 0;
-  padding: 0;
+@media (max-width: 360px) {
+  header svg { display: none; }
+  .field { font-size: 12px; }
+  .field select { padding: 0 2px; font-size: 14px; }
 }
-
-:fullscreen body.clock-mode .board-hud {
-  display: none;
-}
-
-:fullscreen body.clock-mode .board {
-  width: 100%;
-  min-height: 100%;
-  height: 100%;
-  border-radius: 0;
-  padding: 28px 32px 36px;
-  box-shadow: none;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -4,29 +4,12 @@ export class ClockBoardController {
     this.settings = settings;
     this.weatherService = weatherService;
     this.now = now;
-    this.hud = null;
     this._tickInterval = null;
     this._weatherInterval = null;
+    this._request = null;
     this._weather = null;
     this._weatherError = '';
     this._loadingWeather = false;
-  }
-
-  attachHud(hud) {
-    this.hud = hud;
-    this.board.configureGrid(30, 9, 4);
-    this._setHudLabels();
-    this.updateBoard();
-  }
-
-  applySettings(settings) {
-    this.settings = settings;
-    this.board.configureGrid(30, 9, 4);
-    this._weather = null;
-    this._weatherError = '';
-    this._loadingWeather = false;
-    this._setHudLabels();
-    this.updateBoard();
   }
 
   start() {
@@ -46,6 +29,8 @@ export class ClockBoardController {
   }
 
   stop() {
+    this._request = null;
+    this._loadingWeather = false;
     if (this._tickInterval) {
       clearInterval(this._tickInterval);
       this._tickInterval = null;
@@ -70,58 +55,41 @@ export class ClockBoardController {
       return;
     }
 
+    const request = Symbol();
+    this._request = request;
     this._loadingWeather = true;
     if (!this._weather) {
       this.updateBoard();
     }
 
     try {
-      this._weather = await this.weatherService.fetchCityWeather(city);
+      const weather = await this.weatherService.fetchCityWeather(city);
+      if (request !== this._request) return;
+      this._weather = weather;
       this._weatherError = '';
     } catch (error) {
+      if (request !== this._request) return;
       this._weatherError = error?.message === 'City not found'
         ? 'CITY NOT FOUND'
         : 'WEATHER UNAVAILABLE';
     } finally {
-      this._loadingWeather = false;
-      this.updateBoard();
+      if (request === this._request) {
+        this._loadingWeather = false;
+        this.updateBoard();
+      }
     }
   }
 
   updateBoard() {
     const timezone = this._weather?.timezone;
-    const timeLabel = this._formatTime(this.now(), timezone);
-
-    if (this.hud) {
-      this._setHudLabels();
-      this.hud.time.textContent = this._formatCity();
-      this.hud.goal.textContent = this._formatWeather();
-      this.hud.mode.textContent = 'CLOCK';
-      this.hud.today.textContent = this._formatDate(this.now(), timezone);
-    }
-
-    this.board.displayRows([
-      '',
-      '',
-      this._formatCity(),
-      '',
-      timeLabel,
-      '',
-      this._formatWeather(),
-      '',
-      ''
-    ], 'ready', { playSound: true });
-  }
-
-  _setHudLabels() {
-    if (!this.hud?.labels) {
-      return;
-    }
-
-    this.hud.labels.time.textContent = 'City';
-    this.hud.labels.goal.textContent = 'Weather';
-    this.hud.labels.mode.textContent = 'Mode';
-    this.hud.labels.today.textContent = 'Date';
+    const now = this.now();
+    this.board.displayRows({
+      value: this._formatTime(now, timezone),
+      city: this.settings.city ? this._formatCity() : 'Local time',
+      date: this._formatDate(now, timezone),
+      weather: this.settings.city ? this._formatWeather() : '',
+      status: timezone ? 'City time' : 'Device time'
+    });
   }
 
   _formatTime(now, timeZone) {
