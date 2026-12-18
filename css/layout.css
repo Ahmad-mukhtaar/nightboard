@@ -1,0 +1,138 @@
+:root {
+  color-scheme: dark;
+  --bg: #10100f;
+  --ink: #f0ecdf;
+  --mute: #a7a69e;
+  --line: #393936;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+body[data-theme="ice"] { --ink: #fafafa; }
+body[data-theme="amber"] { --ink: #ffc465; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.4 system-ui, sans-serif;
+}
+.page-frame {
+  width: min(94%, 1180px);
+  margin: auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+header, h1, nav, footer, #settings, #add, #controls, .line, li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header { padding: 18px 0; gap: 4px; }
+h1 {
+  margin-right: auto;
+  font: 600 15px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.65; }
+h1 svg { width: 28px; fill: currentColor; stroke: none; }
+#sound[aria-pressed=true] .mute, #sound[aria-pressed=false] .waves { display: none; }
+main { margin: auto 0; padding: 16px 0; }
+button, select, input {
+  min-height: 44px;
+  min-width: 0;
+  border-radius: 2px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px system-ui, sans-serif;
+}
+button, select { cursor: pointer; }
+button { color: var(--mute); }
+button:disabled { opacity: .6; cursor: default; }
+button:enabled:hover, nav button[aria-pressed=true], a:hover { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+nav { margin-right: 20px; gap: 6px; }
+nav button[aria-pressed=true] { text-decoration: underline; text-underline-offset: 7px; }
+header > button { display: grid; place-items: center; width: 44px; padding: 0; }
+#settings, #controls { justify-content: center; padding-top: 24px; }
+#settings .primary, #controls .primary {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0 28px;
+  font-weight: 650;
+}
+.primary:hover { opacity: .86; }
+#task-toggle, #add button { border: 1px solid var(--line); padding: 0 22px; }
+dialog {
+  margin: auto;
+  background: #191918;
+  color: var(--ink);
+  padding: 22px;
+  width: min(500px, 94vw);
+  border: 1px solid var(--line);
+}
+dialog::backdrop { background: #000a; }
+#timers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+.field { display: grid; min-width: 0; gap: 6px; color: var(--mute); font: 14px/18px system-ui; }
+.field select,
+.field input { color-scheme: dark; width: 100%; }
+.field select option { background: #17130f; color: #f9f2e4; }
+input, select { border: 1px solid var(--line); font-size: 16px; }
+#tasks { padding-top: 24px; }
+.line, footer { justify-content: space-between; }
+h2 { font-size: 17px; font-weight: 550; }
+#stats, footer, #privacy { color: var(--mute); font: 13px/1.6 var(--mono); }
+#privacy { text-align: center; margin-top: 14px; }
+#add { margin: 14px 0; }
+#task { flex: 1; }
+li { gap: 4px; }
+li input {
+  appearance: none;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: none;
+}
+li input::before {
+  content: '';
+  border: 1px solid var(--mute);
+  width: 16px;
+  height: 16px;
+}
+li input:checked::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--bg); }
+li button:first-of-type {
+  flex: 1;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.task-rail {
+  display: grid;
+  grid-template-columns: repeat(26, 1fr);
+  gap: 2px;
+  height: clamp(44px, 5vw, 58px);
+}
+li button:first-of-type:hover { filter: brightness(1.25); }
+li button:last-child { font-size: 22px; width: 44px; }
+footer { padding: 16px 0; }
+body.board-active .page-frame {
+  width: 96%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.board-active #settings, .board-active .setup, .board-active footer { display: none; }
+.board-active main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+body.board-active .board-shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  justify-content: center;
+  align-items: center;
+}
+.board-active header { padding: 6px 0; }
+.board-active main { padding: 0 0 6px; }
+#controls { padding-top: 6px; }

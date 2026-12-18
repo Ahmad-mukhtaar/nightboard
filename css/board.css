@@ -1,0 +1,72 @@
+.board-section {
+  container-type: inline-size;
+  background: #070707;
+  border: 1px solid #323230;
+  box-shadow: 0 9px 18px #0006, inset 0 2px #ffffff08;
+  padding: 0 1.2% 1.2%;
+  border-radius: 4px;
+  width: 100%;
+}
+.guide, .rail, .centre {
+  --gap: max(1px, .24cqw);
+  display: grid;
+  grid-template-columns: repeat(26, 1fr);
+  gap: var(--gap);
+}
+.guide {
+  padding: 1.2cqw 0 1cqw;
+  font: 500 clamp(10px, 1.13cqw, 18px) var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--mute);
+}
+.guide span:first-child { grid-column: 1/5; }
+.guide span:nth-child(2) { grid-column: 5/20; }
+.guide span:last-child { grid-column: 20/-1; }
+.rail, .centre { height: 4.65cqw; margin-top: var(--gap); }
+.centre {
+  height: calc(13.95cqw + 2 * var(--gap));
+  --side: 6;
+}
+.centre:has([data-size="6"]) { --side: 4; }
+.centre:has([data-size="8"]) { --side: 3; }
+#before, #after, #board {
+  display: grid;
+  gap: var(--gap);
+}
+#before, #after {
+  grid-column: span var(--side);
+  grid-template-columns: repeat(var(--side), 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+#board {
+  grid-column: span calc(26 - 2 * var(--side));
+  grid-template-columns: 3fr 3fr 2fr 3fr 3fr;
+}
+#board[data-size="6"] { grid-template-columns: repeat(6, 1fr); }
+#board[data-size="8"] { grid-template-columns: repeat(2, 3fr 3fr 1fr) 3fr 3fr; }
+#board .tile-inner span { font-weight: 650; transform: scaleX(.95); }
+#board .tile::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 44% 0;
+  border-inline: 3cqw solid #090909;
+}
+.board-active .board-section { max-width: min(99vw, calc(235dvh - 295px)); }
+
+/* Balance the guide above the matrix with an equal rail below it. */
+.board-active .board-section { padding-bottom: 0; }
+.board-active .guide, .board-active .board-section::after {
+  height: clamp(24px, 3.6cqw, 48px);
+  align-items: center;
+  padding: 0;
+}
+.board-active .board-section::after {
+  content: '';
+  display: block;
+  margin-top: max(1px, .24cqw);
+}
+#board[data-size="8"] .tile:nth-child(3n) span {
+  font-size: min(174cqw, 78cqh);
+}

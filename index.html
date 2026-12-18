@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+  >
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Nightboard is a retro split-flap browser board for Pomodoro sessions and full-screen clock mode.">
+  <meta name="theme-color" content="#111111">
+  <title>Nightboard | Retro Focus + Clock Board</title>
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/board.css">
+  <link rel="stylesheet" href="css/tile.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="page-frame">
+    <header>
+      <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19h20v2H2zm1-6 2 3 16-6a1.6 1.6 0 0 0-1-3L14 9 6 3 4 4l6 7-5 2-3-2-1 1z"/></svg>Nightboard</h1>
+      <nav class="setup" aria-label="Mode">
+        <button id="pomodoro">Focus</button>
+        <button id="clock">Clock</button>
+      </nav>
+      <button id="sound" title="Toggle sound (M)" aria-label="Sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 6 6m-6 0 6-6"/></svg>
+      </button>
+      <button class="setup" id="options" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5m5 0h10M2 17h11m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+      </button>
+    </header>
+    <main>
+      <section class="board-shell" aria-label="Departure board">
+        <div class="board-section">
+          <div class="guide" aria-hidden="true"><span>Gate</span><span id="destination">Destination</span><span>Status</span></div>
+          <div id="manifest" class="rail" role="status"></div>
+          <div id="upper" class="rail" role="img"></div>
+          <div class="centre">
+            <div id="before" aria-hidden="true"></div><div id="board" role="timer"></div><div id="after" aria-hidden="true"></div>
+          </div>
+          <div id="lower" class="rail" aria-hidden="true"></div>
+          <div id="ticker" class="rail" role="img"></div>
+        </div>
+      </section>
+      <form class="setup" id="settings">
+        <dialog id="drawer" aria-label="Settings">
+          <div class="line"><h2>Settings</h2><button id="close" type="button">Done</button></div>
+        <div id="timers">
+          <div class="field"><label for="focus">Focus</label><select id="focus"><option value="25">25 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="custom">Custom</option></select><input aria-label="Focus minutes" type="number" min="1" max="240" required placeholder="1–240" hidden disabled></div>
+          <div class="field"><label for="shortBreak">Short break</label><select id="shortBreak"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="custom">Custom</option></select><input aria-label="Short break minutes" type="number" min="1" max="120" required placeholder="1–120" hidden disabled></div>
+          <div class="field"><label for="longBreak">Long break</label><select id="longBreak"><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="custom">Custom</option></select><input aria-label="Long break minutes" type="number" min="1" max="180" required placeholder="1–180" hidden disabled></div>
+        </div>
+        <label class="field">Lettering
+          <select id="theme"><option value="paper">Ivory</option><option value="amber">Amber</option><option value="ice">White</option></select>
+        </label>
+        </dialog>
+        <label id="location" hidden><input id="city" maxlength="40" aria-label="Weather city" placeholder="City (optional)" pattern=".*\S.*"></label>
+        <button type="button" id="task-toggle" aria-expanded="false" aria-controls="tasks">Tasks</button>
+        <button class="primary" id="start">Start focus</button>
+      </form>
+      <div id="controls" hidden>
+        <button id="back" title="Back to setup (B)">Back</button>
+        <button id="pause" class="primary" title="Pause or resume (Space)">Pause</button>
+        <button id="reset" title="Reset or refresh (R)">Reset</button>
+        <button id="full" title="Fullscreen (F)">Fullscreen</button>
+      </div>
+      <section class="setup" id="tasks" hidden>
+        <div class="line"><h2>Departures</h2><span id="stats"></span></div>
+        <form id="add">
+          <input id="task" maxlength="48" placeholder="Add a task to the board" aria-label="New task" required pattern=".*\S.*">
+          <button>Add task</button>
+        </form>
+        <ul id="queue"></ul>
+      </section>
+      <p class="setup" id="privacy" hidden>Weather via Open-Meteo</p>
+    </main>
+    <footer><span id="notice"></span><span><a href="https://github.com/Ahmad-mukhtaar/nightboard">GitHub ↗</a></span></footer>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
