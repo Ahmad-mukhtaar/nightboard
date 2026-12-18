@@ -5,9 +5,8 @@ import {
 } from './sessionState.js';
 
 export class PomodoroController {
-  constructor({ board, soundEngine, settings, now = () => new Date(), onCycleComplete = null, onFocus = null }) {
+  constructor({ board, settings, now = () => new Date(), onCycleComplete = null, onFocus = null }) {
     this.board = board;
-    this.soundEngine = soundEngine;
     this.settings = settings;
     this.now = now;
     this.onFocus = onFocus;

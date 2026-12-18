@@ -120,3 +120,26 @@ body.board-active .board-shell {
 }
 #controls { justify-content: center; padding-top: 12px; flex-wrap: wrap; }
 #controls button { min-width: 100px; }
+li input[type="checkbox"] {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+li input[type="checkbox"]::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--mute);
+  border-radius: 3px;
+}
+li input[type="checkbox"]:checked::before {
+  content: '✓';
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  font: bold 15px/14px system-ui;
+  text-align: center;
+}

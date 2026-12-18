@@ -42,8 +42,6 @@ export class ClockBoardController {
     }
   }
 
-  pauseToggle() {}
-
   reset() {
     this.refreshWeather(true);
     this.updateBoard();

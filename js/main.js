@@ -99,6 +99,7 @@ function preview() {
   board.show(clock ? time : formatCountdown(settings.focusMinutes * 60));
   el('gate').textContent = clock ? 'C01' : gate(Math.max(0, selected()));
   el('headline').textContent = clock ? 'Local time' : settings.goal || 'Focus session';
+  el('headline').title = el('headline').textContent;
   el('status').textContent = clock ? 'Device time' : 'Ready';
   el('left').textContent = clock ? now.toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Round 1 / 4';
   el('right').textContent = clock ? settings.city || 'Local clock' : time.slice(0, 5) + ' local';
@@ -192,15 +193,16 @@ function back() {
 
 function displayRows(data) {
   board.show(data.value, true);
-  el('status').textContent = data.status;
+  if (el('status').textContent !== data.status) el('status').textContent = data.status;
   document.title = data.value + ' · Nightboard';
   if (isClock()) {
     el('headline').textContent = data.city;
+    el('headline').title = data.city;
     el('left').textContent = data.date;
     el('right').textContent = data.weather;
   } else {
     el('left').textContent = data.completed + ' / 4 completed';
-    el('right').textContent = data.prestart ? 'Get ready' : settings.goal || 'Focus session';
+    el('right').textContent = data.prestart ? 'Get ready' : new Date().toTimeString().slice(0, 5) + ' local';
     el('pause').disabled = data.prestart;
     el('pause').textContent = data.paused ? 'Resume' : 'Pause';
   }
@@ -216,14 +218,14 @@ el('settings').onsubmit = event => {
   active = isClock()
     ? new ClockBoardController({ ...options, weatherService: new WeatherService() })
     : new PomodoroController({
-      ...options, soundEngine: sound, onCycleComplete: back,
+      ...options, onCycleComplete: back,
       onFocus(minutes, date) {
         recordFocus(activity.days, minutes, date);
         save();
       }
     });
   active.startPrelaunch();
-  el('start').blur();
+  document.activeElement?.blur();
   if (document.fullscreenEnabled && !document.fullscreenElement) el('full').click();
 };
 el('back').onclick = back;
