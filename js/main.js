@@ -84,7 +84,13 @@ function renderTasks() {
     const status = task.done ? 'Done' : i === index ? 'Ready' : 'Queued';
     choose.title = task.name;
     choose.setAttribute('aria-label', [gate(i), task.name, status].join(', '));
-    paint(choose, departure(gate(i), task.name, status));
+    const letters = Array.from(task.name.toUpperCase());
+    for (let start = 0; start < letters.length; start += 14) {
+      const rail = document.createElement('span');
+      rail.className = 'task-rail';
+      choose.append(rail);
+      paint(rail, departure(start ? '' : gate(i), letters.slice(start, start + 14).join(''), start ? '' : status));
+    }
     choose.onclick = () => {
       settings.goal = task.name;
       renderSetup();

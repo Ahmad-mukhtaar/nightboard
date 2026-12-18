@@ -9,10 +9,6 @@ try {
   const shot = async name => {
     await page.waitForTimeout(450);
     await page.screenshot({ path: 'previews/' + name + '.png', fullPage: true });
-    if (['focus', 'mobile', 'clock'].includes(name)) {
-      const jpeg = await page.screenshot({ type: 'jpeg', quality: 82, fullPage: true });
-      for (const block of jpeg.toString('base64').match(/.{1,4096}/g)) console.log('SHOT-' + name + ' ' + block);
-    }
     assert.ok(await page.evaluate(() => {
       const digits = [...document.querySelectorAll('#board .tile')];
       const frame = document.querySelector('#board').getBoundingClientRect();
@@ -41,7 +37,10 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('li button:first-of-type').nth(1).click();
   assert.equal((await page.getAttribute('#manifest', 'aria-label')).slice(0, 3), 'A02');
+  const continuation = page.locator('li:first-child .task-rail').nth(1);
+  await continuation.waitFor();
   await shot('mobile');
+  assert.equal((await continuation.locator('.falling span').allTextContents()).join(''), 'TES');
   await page.click('#options');
   await page.selectOption('#focus', 'custom');
   await page.fill('[aria-label="Focus minutes"]', '120');

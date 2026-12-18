@@ -4,6 +4,10 @@ Nightboard is a split-flap focus timer and clock inspired by airport departure b
 
 The app runs in the browser with no build step, account or backend. The 26-column board uses individual hinged letters. Open the sliders in the header to change the timer lengths or switch the lettering between Ivory, Amber and White.
 
+![Focus board with individual hinged letters](docs/screenshots/focus.jpg)
+
+![Full-screen clock board](docs/screenshots/clock.jpg)
+
 ## Live Site
 
 [https://ahmad-mukhtaar.github.io/nightboard/](https://ahmad-mukhtaar.github.io/nightboard/)
