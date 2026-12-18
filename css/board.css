@@ -21,8 +21,8 @@
   color: var(--mute);
 }
 .guide span:first-child { grid-column: 1/5; }
-.guide span:nth-child(2) { grid-column: 5/19; }
-.guide span:last-child { grid-column: 19/-1; }
+.guide span:nth-child(2) { grid-column: 5/20; }
+.guide span:last-child { grid-column: 20/-1; }
 .rail, .centre { height: 4.65cqw; margin-top: var(--gap); }
 .centre {
   height: calc(13.95cqw + 2 * var(--gap));

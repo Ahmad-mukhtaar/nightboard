@@ -5,10 +5,12 @@ import {
 } from './sessionState.js';
 
 export class PomodoroController {
-  constructor({ board, settings, now = () => new Date(), onCycleComplete = null, onFocus = null }) {
+  constructor({ board, settings, now = null, onCycleComplete = null, onFocus = null }) {
     this.board = board;
     this.settings = settings;
-    this.now = now;
+    this.now = now ?? (() => new Date());
+    this.millis = now ? () => now().getTime() : () => performance.now();
+    this.remainder = 0;
     this.onFocus = onFocus;
     this.onCycleComplete = onCycleComplete;
     this.state = createInitialSessionState(settings);
@@ -20,10 +22,11 @@ export class PomodoroController {
     this.state = createInitialSessionState(this.settings);
     this.updateBoard();
 
-    this._lastTick = this.now().getTime();
+    this._lastTick = this.millis();
+    this.remainder = 0;
     this._interval = window.setInterval(() => {
       this.syncTime();
-    }, 1000);
+    }, 200);
   }
 
   pauseToggle() {
@@ -50,9 +53,11 @@ export class PomodoroController {
 
   syncTime() {
     if (this._interval == null) return;
-    const now = this.now().getTime();
-    const elapsed = Math.max(0, Math.floor((now - this._lastTick) / 1000));
-    this._lastTick += elapsed * 1000;
+    const now = this.millis();
+    if (!this.state.isPaused) this.remainder += Math.max(0, now - this._lastTick);
+    this._lastTick = now;
+    const elapsed = Math.floor(this.remainder / 1000);
+    this.remainder %= 1000;
     if (elapsed) this._handleTick(elapsed);
   }
 
@@ -75,7 +80,7 @@ export class PomodoroController {
         return;
       }
       if (this.state.mode === 'focus') {
-        this.onFocus?.(this.settings.focusMinutes, new Date(this.now().getTime() - elapsed * 1000));
+        this.onFocus?.(this.settings.focusMinutes, new Date(this.now().getTime() - this.remainder - elapsed * 1000));
       }
       this.state = advanceMode(this.state, this.settings);
     }

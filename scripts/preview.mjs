@@ -10,7 +10,7 @@ try {
     await page.waitForTimeout(450);
     await page.screenshot({ path: 'previews/' + name + '.png', fullPage: true });
     if (['focus', 'mobile', 'clock'].includes(name)) {
-      const jpeg = await page.screenshot({ type: 'jpeg', quality: 48, fullPage: true });
+      const jpeg = await page.screenshot({ type: 'jpeg', quality: 82, fullPage: true });
       for (const block of jpeg.toString('base64').match(/.{1,4096}/g)) console.log('SHOT-' + name + ' ' + block);
     }
     assert.ok(await page.evaluate(() => {
@@ -51,6 +51,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#pause').disabled);
   await page.click('#pause');
   assert.match(await page.getAttribute('#manifest', 'aria-label'), /Paused/);
+  assert.equal(await page.isVisible('#settings'), false);
   await shot('paused');
   await page.keyboard.press('b');
   await page.locator('li input').nth(1).check();
@@ -63,6 +64,7 @@ try {
   await page.click('#close');
   await page.click('#clock');
   await page.click('#start');
+  assert.equal(await page.isVisible('#settings'), false);
   await shot('clock');
   assert.equal(await page.locator('#board .tile').count(), 8);
   await page.setViewportSize({ width: 320, height: 568 });

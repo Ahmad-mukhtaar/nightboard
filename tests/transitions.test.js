@@ -43,3 +43,24 @@ test('out-of-order and stopped weather requests cannot repaint the board', async
   await late;
   assert.equal(paints, before);
 });
+
+test('fractional paused time is excluded and a delayed completion uses its own date', () => {
+  let ms = 0;
+  let completed;
+  const timer = new PomodoroController({
+    board: { displayRows() {} }, settings: DEFAULTS, now: () => new Date(ms),
+    onFocus: (_, date) => { completed = date.getTime(); }
+  });
+  timer._interval = 1;
+  timer._lastTick = 0;
+  ms = 5010;
+  timer.pauseToggle();
+  ms = 5990;
+  timer.pauseToggle();
+  ms = 6000;
+  timer.syncTime();
+  assert.equal(timer.state.remainingSeconds, 1500);
+  ms = 1506100;
+  timer.syncTime();
+  assert.equal(completed, 1505980);
+});

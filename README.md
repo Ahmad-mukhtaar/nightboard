@@ -2,7 +2,7 @@
 
 Nightboard is a split-flap focus timer and clock inspired by airport departure boards. Each task gets a gate. Select a row to put that task on the display, then start a focus session.
 
-The app runs in the browser with no build step, account or backend. Choose Amber, Glacier or Phosphor in the header.
+The app runs in the browser with no build step, account or backend. The 26-column board uses individual hinged letters. Open the sliders in the header to change the timer lengths or switch the lettering between Ivory, Amber and White.
 
 ## Live Site
 
@@ -16,7 +16,7 @@ The app runs in the browser with no build step, account or backend. Choose Amber
 
 ## Using the board
 
-- **Focus** — Add up to eight tasks. Select a row to focus on it, tick the checkbox to mark it done or use × to remove it. You can also start without adding a task.
+- **Focus** — Open Tasks to add up to eight tasks and see your daily totals. Select a row to focus on it, tick the checkbox to mark it done or use × to remove it. You can also start without adding a task.
 - **Timing** — Choose presets or custom minutes. After a five-second countdown, four focus periods alternate with breaks. The fourth focus period leads to a long break, then setup returns. Back and Reset discard the current partial period.
 - **Progress** — Each completed focus period adds minutes and a session to the local calendar day it ended. A streak counts consecutive days with completed sessions, including a streak through yesterday if today is still empty. Task completion is manual.
 - **Clock** — Leave the city blank for device time. Enter a city and open the clock to request its time zone and weather. The board labels device time while waiting or if the first lookup fails.

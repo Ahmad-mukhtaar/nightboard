@@ -23,9 +23,15 @@ export function recordFocus(days, minutes, date) {
 
 export function loadActivity() {
   try {
-    const { tasks, days, theme } = JSON.parse(localStorage.getItem('nightboard.activity'));
-    if (!Array.isArray(tasks) || !days || typeof days !== 'object') throw new Error();
-    return { tasks: tasks.filter(t => typeof t?.name === 'string').slice(0, 8), days, theme };
+    const read = key => JSON.parse(localStorage.getItem('nightboard.' + key));
+    const legacy = read('activity') || {};
+    const tasks = read('tasks') ?? legacy.tasks;
+    const days = read('days') ?? legacy.days;
+    return {
+      tasks: Array.isArray(tasks) ? tasks.filter(t => typeof t?.name === 'string').slice(0, 8) : [],
+      days: days && typeof days === 'object' && !Array.isArray(days) ? days : {},
+      theme: read('theme') || legacy.theme || 'paper'
+    };
   } catch {
     return { tasks: [], days: {}, theme: 'paper' };
   }

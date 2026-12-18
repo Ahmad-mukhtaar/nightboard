@@ -2,6 +2,7 @@ import { DEFAULTS, STORAGE_KEYS } from './sessionDefaults.js';
 
 export function normalizeSettings(raw = {}) {
   const toPositiveInt = (value, fallback, max) => {
+    if (!['string', 'number'].includes(typeof value)) return fallback;
     const parsed = Number(value);
     return Number.isInteger(parsed) && parsed > 0 && parsed <= max ? parsed : fallback;
   };

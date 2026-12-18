@@ -86,7 +86,22 @@ h2 { font-size: 17px; font-weight: 550; }
 #add { margin: 14px 0; }
 #task { flex: 1; }
 li { gap: 4px; }
-li input { width: 44px; accent-color: var(--ink); cursor: pointer; }
+li input {
+  appearance: none;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: none;
+}
+li input::before {
+  content: '';
+  border: 1px solid var(--mute);
+  width: 16px;
+  height: 16px;
+}
+li input:checked::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--bg); }
 li button:first-of-type {
   flex: 1;
   padding: 0;
@@ -103,7 +118,7 @@ body.board-active .page-frame {
   height: 100dvh;
   overflow: hidden;
 }
-.board-active .setup, .board-active footer { display: none; }
+.board-active #settings, .board-active .setup, .board-active footer { display: none; }
 .board-active main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 body.board-active .board-shell {
   display: flex;

@@ -10,7 +10,7 @@ import { loadActivity, recordFocus, summary } from './activity.js';
 
 const el = id => document.getElementById(id);
 const settings = loadStoredSettings();
-const activity = loadActivity();
+let activity = loadActivity();
 const sound = new SoundEngine();
 const board = new Board(el('board'), sound);
 const timers = ['focus', 'shortBreak', 'longBreak'];
@@ -21,12 +21,39 @@ const selected = () => activity.tasks.findIndex(t => !t.done && t.name === setti
 
 function save() {
   saveStoredSettings(settings);
+}
+
+// Preference edits must never write an old copy of another tab's progress.
+function persist(field) {
   try {
-    localStorage.setItem('nightboard.activity', JSON.stringify(activity));
+    localStorage.setItem('nightboard.' + field, JSON.stringify(activity[field]));
   } catch {
     el('notice').textContent = 'Storage unavailable · changes may be lost';
   }
 }
+
+function completeFocus(minutes, date) {
+  const update = () => {
+    const days = el('notice').textContent ? activity.days : loadActivity().days;
+    recordFocus(days, minutes, date);
+    activity.days = days;
+    persist('days');
+    updateStats();
+  };
+  if (navigator.locks) navigator.locks.request('nightboard.focus', update);
+  else update();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === 'nightboard.days') {
+    activity.days = loadActivity().days;
+    updateStats();
+  }
+  if (event.key === 'nightboard.tasks') {
+    activity.tasks = loadActivity().tasks;
+    if (!active) renderSetup();
+  }
+});
 
 function updateStats() {
   const { minutes, count, streak } = summary(activity.days);
@@ -46,13 +73,15 @@ function renderTasks() {
     done.onchange = () => {
       task.done = done.checked;
       if (i === index || index < 0) settings.goal = activity.tasks.find(t => !t.done)?.name || '';
+      persist('tasks');
       renderSetup();
+      el('queue').children[i].querySelector('input').focus();
     };
     const choose = document.createElement('button');
     choose.type = 'button';
     choose.disabled = task.done;
     choose.setAttribute('aria-pressed', i === index);
-    const status = task.done ? 'Done' : i === index ? 'Boarding' : 'Queued';
+    const status = task.done ? 'Done' : i === index ? 'Ready' : 'Queued';
     choose.title = task.name;
     choose.setAttribute('aria-label', [gate(i), task.name, status].join(', '));
     paint(choose, departure(gate(i), task.name, status));
@@ -67,7 +96,10 @@ function renderTasks() {
     remove.onclick = () => {
       activity.tasks.splice(i, 1);
       if (i === index) settings.goal = activity.tasks.find(t => !t.done)?.name || '';
+      persist('tasks');
       renderSetup();
+      const next = el('queue').children[Math.min(i, activity.tasks.length - 1)];
+      (next?.lastElementChild || el('task')).focus();
     };
     row.append(done, choose, remove);
     el('queue').append(row);
@@ -86,17 +118,19 @@ el('add').onsubmit = event => {
   if (existing) existing.done = false;
   else activity.tasks.push({ name, done: false });
   if (selected() < 0) settings.goal = name;
+  persist('tasks');
   el('task').value = '';
   renderSetup();
 };
 
 function departure(gateCode, name, status) {
-  return [...cells(gateCode, 4), ...cells(name, 14), ...cells(status, 8)];
+  return [...cells(gateCode, 4), ...cells(name, 14), ' ', ...cells(status, 7)];
 }
 
 function showRows(name, status, left, right) {
   const code = isClock() ? 'C01' : gate(Math.max(0, selected()));
-  const short = { 'Device time': 'Local', 'City time': 'City', 'SHORT BREAK': 'Short', 'LONG BREAK': 'Long' };
+  const short = { Starting: 'Standby', 'Device time': 'Local', 'City time': 'City', 'SHORT BREAK': 'Short', 'LONG BREAK': 'Long' };
+  if (isClock() && name === 'Local time') name = 'Clock';
   const title = Array.from(name.toUpperCase());
   board.line('manifest', departure(code, name, short[status] || status), [code, name, status].join(', '));
   const tail = title.slice(14).join('');
@@ -138,6 +172,7 @@ el('task-toggle').onclick = () => {
 };
 
 function renderSetup() {
+  if (selected() < 0) settings.goal = activity.tasks.find(t => !t.done)?.name || '';
   const clock = isClock();
   el('clock').setAttribute('aria-pressed', clock);
   el('pomodoro').setAttribute('aria-pressed', !clock);
@@ -198,9 +233,9 @@ el('city').oninput = () => {
 el('theme').value = activity.theme === 'ice' || activity.theme === 'amber' ? activity.theme : 'paper';
 el('theme').onchange = () => {
   document.body.dataset.theme = activity.theme = el('theme').value || 'paper';
-  save();
+  persist('theme');
 };
-el('theme').onchange();
+document.body.dataset.theme = el('theme').value;
 
 function setSound(enabled) {
   settings.soundEnabled = enabled;
@@ -253,18 +288,21 @@ el('settings').onsubmit = event => {
     ? new ClockBoardController({ ...options, weatherService: new WeatherService() })
     : new PomodoroController({
       ...options, onCycleComplete: back,
-      onFocus(minutes, date) {
-        recordFocus(activity.days, minutes, date);
-        save();
-      }
+      onFocus: completeFocus
     });
   active.startPrelaunch();
   document.activeElement?.blur();
   if (document.fullscreenEnabled && !document.fullscreenElement) el('full').click();
 };
-el('back').onclick = back;
+el('back').onclick = () => {
+  active?.syncTime?.();
+  if (active) back();
+};
 el('pause').onclick = () => active?.pauseToggle();
-el('reset').onclick = () => active?.reset();
+el('reset').onclick = () => {
+  active?.syncTime?.();
+  active?.reset();
+};
 el('full').hidden = !document.fullscreenEnabled;
 el('full').onclick = async () => {
   try {
@@ -281,7 +319,10 @@ bindShortcuts({ b: el('back'), f: el('full'), m: el('sound'), r: el('reset'), ' 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) active?.syncTime?.();
 });
-if (settings.goal && !activity.tasks.length) activity.tasks.push({ name: settings.goal, done: false });
+if (settings.goal && !activity.tasks.length) {
+  activity.tasks.push({ name: settings.goal, done: false });
+  persist('tasks');
+}
 renderSetup();
 setInterval(() => {
   if (!active) {

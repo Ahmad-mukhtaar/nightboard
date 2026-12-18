@@ -31,7 +31,14 @@
   #start { white-space: nowrap; }
   #stats { text-align: right; font-size: 11px; }
   li { flex-wrap: wrap; }
-  li button:first-of-type { gap: 1px; }
+  li button:first-of-type { gap: 1px; grid-template-columns: repeat(18, 1fr); height: 44px; align-content: center; }
+  li button:first-of-type .tile { height: 7vw; }
+  li button:first-of-type .tile:nth-child(n+19) { display: none; }
+  li button[aria-pressed=true] .tile:nth-child(-n+3) { color: var(--bg); }
+  li button[aria-pressed=true] .tile:nth-child(-n+3) .tile-inner > div { background: var(--ink); }
+  .line { flex-wrap: wrap; }
+  #tasks .line { gap: 4px; }
+  #stats { text-align: left; }
   li input, li button:last-child { width: 32px; padding: 0; }
 }
 @media (max-width: 360px) {
