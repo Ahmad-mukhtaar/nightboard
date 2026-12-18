@@ -6,7 +6,7 @@ The app runs in the browser with no build step, account or backend. The 26-colum
 
 ![Focus board with individual hinged letters](docs/screenshots/focus.jpg)
 
-![Full-screen clock board](docs/screenshots/clock.jpg)
+![Full-screen clock board](docs/screenshots/clock.gif)
 
 ## Live Site
 
