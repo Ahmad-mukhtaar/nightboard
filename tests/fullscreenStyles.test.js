@@ -27,6 +27,6 @@ test('fullscreen rules use the fullscreen box instead of stacking extra 100vh co
   );
   assert.match(
     responsiveCss,
-    /:fullscreen \.board-section\s*\{[\s\S]*height:\s*100%;[\s\S]*min-height:\s*0;/,
+    /:fullscreen \.board-section\s*\{[\s\S]*max-height:\s*100%;[\s\S]*min-height:\s*0;/,
   );
 });

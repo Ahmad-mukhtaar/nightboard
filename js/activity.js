@@ -27,6 +27,6 @@ export function loadActivity() {
     if (!Array.isArray(tasks) || !days || typeof days !== 'object') throw new Error();
     return { tasks: tasks.filter(t => typeof t?.name === 'string').slice(0, 8), days, theme };
   } catch {
-    return { tasks: [], days: {}, theme: 'amber' };
+    return { tasks: [], days: {}, theme: 'paper' };
   }
 }

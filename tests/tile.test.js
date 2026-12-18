@@ -90,3 +90,14 @@ test('reverting a flip while it is moving cancels the stale character', async ()
   assert.equal(tile.frontSpan.textContent, '1');
   assert.equal(tile.isAnimating, false);
 });
+
+test('the hinge separates incoming top and outgoing bottom during a flip', async () => {
+  global.document = { createElement: () => new FakeElement() };
+  const tile = new Tile();
+  tile.setChar('A');
+  tile.scrambleTo('B', 0);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(tile.top.textContent, 'B');
+  assert.equal(tile.bottom.textContent, 'A');
+  tile.setChar('B');
+});

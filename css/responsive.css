@@ -9,46 +9,40 @@
   min-height: 0;
 }
 :fullscreen .board-section {
-  height: 100%;
+  max-height: 100%;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 @media (max-width: 640px) {
-  header { gap: 6px; padding: 10px 0; }
-  h1 { font-size: 18px; gap: 4px; }
-  svg { width: 23px; }
-  button, select, input { padding: 0 8px; font-size: 16px; }
-  header button, header select, #controls button { font-size: 13px; padding: 0 6px; }
-  main { padding: 12px 0; }
-  #settings, .line { flex-direction: column; align-items: stretch; gap: 8px; }
-  #timers, #location { width: 100%; gap: 6px; }
-  #start { margin: 4px 0 0; }
-  #stats, footer, .ticker { font-size: 12px; }
-  .strip { font-size: 11px; letter-spacing: .02em; }
-  strong { font-size: 14px; }
-  li { gap: 0; }
-  li button:first-of-type { grid-template-columns: 2.1em 1fr auto; }
-  li span { font-size: 12px; }
-  #controls { gap: 6px; }
-  #controls button { min-width: 0; flex: 1; }
-  footer span:last-child { font-size: 0; }
-  footer a { font-size: 13px; }
-}
-@media (max-height: 620px) {
-  .board-active header { padding: 0; }
-  .board-active main { padding: 4px 0; }
-  .board-active #controls { padding-top: 4px; }
-  .board-active .strip, .board-active .ticker { padding: 4px 0; }
-  .board-active strong { font-size: 16px; }
-  .board-active #board { padding: 5px 0; }
-  .board-active #board[data-size] { --digit: min(11vw, max(24px, 65dvh - 134px)); }
+  .page-frame { width: 96%; }
+  header { gap: 0; padding: 8px 0; }
+  h1 { font-size: 12px; gap: 5px; letter-spacing: .06em; }
+  h1 svg { width: 18px; }
+  nav { margin: 0; gap: 0; }
+  nav button, #controls button, #controls .primary { padding: 0 7px; font-size: 14px; }
+  #controls { gap: 2px; }
+  .guide { letter-spacing: .02em; padding: 10px 0 6px; }
+  .rail { height: 6.2cqw; }
+  .centre { height: calc(18.6cqw + 2px); }
+  .tile-inner span { transform: scaleX(.82) scaleY(1.2); }
+  #timers { grid-template-columns: 1fr; }
+  #settings, .line { gap: 8px; }
+  #location { min-width: 0; }
+  #city { width: 100%; }
+  #start { white-space: nowrap; }
+  #stats { text-align: right; font-size: 11px; }
+  li { flex-wrap: wrap; }
+  li button:first-of-type { gap: 1px; }
+  li input, li button:last-child { width: 32px; padding: 0; }
 }
 @media (max-width: 360px) {
-  header svg { display: none; }
-  .field { font-size: 12px; }
-  .field select { padding: 0 2px; font-size: 14px; }
+  h1 svg { display: none; }
+  h1 { font-size: 11px; }
+}
+@media (max-height: 440px) {
+  .board-active header { padding: 0; }
+  .board-active main { padding: 0; }
+  #controls { padding-top: 0; }
+  .board-active .board-section { max-width: calc(200dvh - 185px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

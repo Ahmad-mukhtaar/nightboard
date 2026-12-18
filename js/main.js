@@ -1,4 +1,4 @@
-import { Board } from './Board.js';
+import { Board, cells, paint, columns } from './Board.js';
 import { SoundEngine } from './SoundEngine.js';
 import { bindShortcuts } from './KeyboardController.js';
 import { loadStoredSettings, saveStoredSettings } from './storage.js';
@@ -52,11 +52,10 @@ function renderTasks() {
     choose.type = 'button';
     choose.disabled = task.done;
     choose.setAttribute('aria-pressed', i === index);
-    for (const label of [gate(i), task.name, task.done ? 'Done' : i === index ? 'Boarding' : 'Queued']) {
-      const part = document.createElement('span');
-      part.textContent = label;
-      choose.append(part);
-    }
+    const status = task.done ? 'Done' : i === index ? 'Boarding' : 'Queued';
+    choose.title = task.name;
+    choose.setAttribute('aria-label', [gate(i), task.name, status].join(', '));
+    paint(choose, departure(gate(i), task.name, status));
     choose.onclick = () => {
       settings.goal = task.name;
       renderSetup();
@@ -91,19 +90,52 @@ el('add').onsubmit = event => {
   renderSetup();
 };
 
+function departure(gateCode, name, status) {
+  return [...cells(gateCode, 4), ...cells(name, 14), ...cells(status, 8)];
+}
+
+function showRows(name, status, left, right) {
+  const code = isClock() ? 'C01' : gate(Math.max(0, selected()));
+  const short = { 'Device time': 'Local', 'City time': 'City', 'SHORT BREAK': 'Short', 'LONG BREAK': 'Long' };
+  const title = Array.from(name.toUpperCase());
+  board.line('manifest', departure(code, name, short[status] || status), [code, name, status].join(', '));
+  const tail = title.slice(14).join('');
+  board.line('upper', cells(tail ? '    ' + tail : '', columns), tail);
+  const end = title.slice(36).join('');
+  board.line('lower', cells(end ? '    ' + end : '', columns), end);
+  const line = left.length + right.length < columns
+    ? [...cells(left, columns - right.length), ...cells(right, right.length)]
+    : cells(right || left, columns, 'center');
+  board.line('ticker', line, [left, right].join(' '));
+}
+
 function preview() {
   if (active) return;
   const now = new Date();
-  const clock = isClock();
   const time = now.toTimeString().slice(0, 8);
-  board.show(clock ? time : formatCountdown(settings.focusMinutes * 60));
-  el('gate').textContent = clock ? 'C01' : gate(Math.max(0, selected()));
-  el('headline').textContent = clock ? 'Local time' : settings.goal || 'Focus session';
-  el('headline').title = el('headline').textContent;
-  el('status').textContent = clock ? 'Device time' : 'Ready';
-  el('left').textContent = clock ? now.toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Round 1 / 4';
-  el('right').textContent = clock ? settings.city || 'Local clock' : time.slice(0, 5) + ' local';
+  if (isClock()) {
+    board.show(time);
+    showRows('Local time', 'Device time', now.toDateString().slice(0, 10), settings.city);
+  } else {
+    board.show(formatCountdown(settings.focusMinutes * 60));
+    showRows(settings.goal || 'Focus', 'Ready', 'Round 1/4', time.slice(0, 5));
+  }
 }
+
+el('options').onclick = () => el('drawer').showModal();
+el('close').onclick = () => {
+  const invalid = el('drawer').querySelector(':invalid');
+  if (invalid) invalid.reportValidity();
+  else el('drawer').close();
+};
+el('drawer').oncancel = event => {
+  if (el('drawer').querySelector(':invalid')) event.preventDefault();
+};
+el('task-toggle').onclick = () => {
+  el('tasks').hidden = !el('tasks').hidden;
+  el('task-toggle').setAttribute('aria-expanded', !el('tasks').hidden);
+  if (!el('tasks').hidden) el('task').focus();
+};
 
 function renderSetup() {
   const clock = isClock();
@@ -111,7 +143,9 @@ function renderSetup() {
   el('pomodoro').setAttribute('aria-pressed', !clock);
   el('location').hidden = el('privacy').hidden = !clock;
   el('city').disabled = !clock;
-  el('tasks').hidden = el('timers').hidden = clock;
+  el('task-toggle').hidden = el('timers').hidden = clock;
+  el('tasks').hidden = clock || el('task-toggle').getAttribute('aria-expanded') !== 'true';
+  el('task-toggle').textContent = 'Tasks' + (activity.tasks.length ? ' (' + activity.tasks.length + ')' : '');
   el('start').textContent = clock ? 'Open clock' : 'Start focus';
   el('destination').textContent = clock ? 'Station' : 'Destination';
   el('pause').hidden = clock;
@@ -161,9 +195,9 @@ el('city').oninput = () => {
   preview();
   save();
 };
-el('theme').value = activity.theme;
+el('theme').value = activity.theme === 'ice' || activity.theme === 'amber' ? activity.theme : 'paper';
 el('theme').onchange = () => {
-  document.body.dataset.theme = activity.theme = el('theme').value || 'amber';
+  document.body.dataset.theme = activity.theme = el('theme').value || 'paper';
   save();
 };
 el('theme').onchange();
@@ -171,7 +205,7 @@ el('theme').onchange();
 function setSound(enabled) {
   settings.soundEnabled = enabled;
   sound.setMuted(!enabled);
-  el('sound').textContent = enabled ? 'Sound on' : 'Sound off';
+  el('sound').title = enabled ? 'Mute (M)' : 'Enable sound (M)';
   el('sound').setAttribute('aria-pressed', enabled);
 }
 setSound(settings.soundEnabled);
@@ -193,16 +227,12 @@ function back() {
 
 function displayRows(data) {
   board.show(data.value, true);
-  if (el('status').textContent !== data.status) el('status').textContent = data.status;
   document.title = data.value + ' · Nightboard';
   if (isClock()) {
-    el('headline').textContent = data.city;
-    el('headline').title = data.city;
-    el('left').textContent = data.date;
-    el('right').textContent = data.weather;
+    showRows(data.city, data.status, data.date, data.weather);
   } else {
-    el('left').textContent = data.completed + ' / 4 completed';
-    el('right').textContent = data.prestart ? 'Get ready' : new Date().toTimeString().slice(0, 5) + ' local';
+    showRows(settings.goal || 'Focus', data.status, data.completed + '/4 done',
+      data.prestart ? 'Get ready' : new Date().toTimeString().slice(0, 5));
     el('pause').disabled = data.prestart;
     el('pause').textContent = data.paused ? 'Resume' : 'Pause';
   }
@@ -210,6 +240,10 @@ function displayRows(data) {
 
 el('settings').onsubmit = event => {
   event.preventDefault();
+  if (el('drawer').open) {
+    el('drawer').close();
+    return;
+  }
   if (active) return;
   sound.init().then(() => sound.resume()).catch(() => setSound(false));
   el('controls').hidden = false;
